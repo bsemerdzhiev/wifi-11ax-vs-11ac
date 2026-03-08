@@ -11,11 +11,12 @@ Capture_2 - YouTube and Spotify
 Capture_3 - YouTube
 '''
 
-df = pd.read_csv("../data/wifi_dataset_3.csv", index_col=False)
-
-print(df)
+#df = pd.read_csv("../data/dataset_complete_anonimized/dataset/wifi_dataset_1.csv", index_col=False, sep=';')
+df = pd.read_csv("../data/wifi_dataset_6.csv", index_col=False, sep=';')
 # calcualte % of AP->Device and Device->AP
 df_data = df[df["wlan.fc.type"] == 2.0]
+
+print(df.dtypes)
 
 ap_device = df_data[df_data["wlan.bssid"] == df_data["wlan.ta"]]
 
@@ -30,15 +31,11 @@ print(device_ap_cnt / total * 100)
 
 # Display statistics of frames 
 # display the types
-types = df["wlan.fc.type"].value_counts(normalize=True)
+types_mapped = {0.0:"Management", 1.0:"Control", 2.0:"Data", 3.0:"Extension"}
+
+types = df["wlan.fc.type"].map(types_mapped).value_counts(normalize=True)
 
 types.plot(kind="bar", stacked=True)
-
-plt.show()
-# plot the subtypes
-subtypes = df["wlan.fc.subtype"].value_counts(normalize=True)
-
-subtypes.plot(kind="bar", stacked=True)
 
 plt.show()
 # Information on QoS parameters
