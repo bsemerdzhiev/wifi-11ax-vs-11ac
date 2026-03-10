@@ -5,13 +5,6 @@
 import pandas as pd
 import matplotlib.pyplot as plt
 
-'''
-Capture_1 - Mostly video streaming(e.g. Netflix)
-Capture_2 - YouTube and Spotify
-Capture_3 - YouTube
-'''
-
-#df = pd.read_csv("../data/dataset_complete_anonimized/dataset/wifi_dataset_1.csv", index_col=False, sep=';')
 df: list[pd.DataFrame] = []
 
 read_file = ["Streaming", "Web Browsing", "VoIP - Discord", "VoIP - Microsoft Teams"]
@@ -38,9 +31,9 @@ for path in to_read:
     print(100.0 * filtered.shape[0] / cur_df.shape[0])
 
 print(df[0].dtypes)
-# calcualte % of AP->Device and Device->AP
 
-fig, ax = plt.subplots(K, figsize=(7, 4*K))
+# calcualte % of AP->Device and Device->AP
+fig, ax = plt.subplots(K, figsize=(7, 5*K))
 
 fig.suptitle("Traffic dominance data only", fontsize=16)
 
@@ -125,15 +118,17 @@ for i in qos_fields:
     if i == qos_fields[0]:
       cur_df = cur_df[cur_df[i] <= 7]
 
-    qos_tid = cur_df[i].map(lambda x: qos_field_names[i][x] if (i in qos_field_names) and (x in qos_field_names[i]) else x).value_counts(normalize=True)
+    qos_df = cur_df[i].map(lambda x: qos_field_names[i][x] if (i in qos_field_names) and (x in qos_field_names[i]) else x)
 
     ax[ind].set_title(read_file[ind])
 
     if i == "wlan.qos.queue_size":
-      ax[ind].boxplot(qos_tid, vert=True)
+      qos_df = qos_df.astype(float)
+      qos_df.plot.box(ax=ax[ind])
       ax[ind].set_ylabel("QoS queue size")
     else:
-      ax[ind].bar(qos_tid.index.astype(str), qos_tid.values)
+      qos_df = qos_df.value_counts(normalize=True)
+      ax[ind].bar(qos_df.index.astype(str), qos_df.values)
 
       ax[ind].tick_params(axis='x', labelrotation=45)
 
@@ -142,11 +137,13 @@ plt.show()
 # box plots
 box_plot_graphs = ["radiotap.dbm_antsignal"]
 
+fig, ax = plt.subplots(K, figsize=(7, 4*K))
+
 for ind, cur_df in enumerate(df):
   for i in box_plot_graphs:
-    plt.figure(figsize=(6,4))
-    plt.boxplot(cur_df[i].map(lambda x: x.split(",")[0]).astype(float), vert=True)
-    plt.ylabel("Signal Strength (dBm)")
-    plt.title("Distribution of Radiotap Antenna Signal")
-    plt.show()
+    cur_df[i].map(lambda x: x.split(",")[0]).astype(float).plot.box(ax=ax[ind])
+
+    ax[ind].set_ylabel("Signal Strength (dBm)")
+
+plt.show()
 ```

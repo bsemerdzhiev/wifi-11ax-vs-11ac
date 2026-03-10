@@ -3,5 +3,4 @@ src/main.quarto_ipynb_*
 src/main.quarto_ipynb
 src/main_files/
 src/main.html
-data/dataset_complete_anonimized
 data/*
