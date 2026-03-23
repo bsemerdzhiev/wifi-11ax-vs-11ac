@@ -1,7 +1,7 @@
 % https://nl.mathworks.com/help/wlan/ug/recovery-procedure-for-an-802-11ax-packet.html#HESignalRecoveryExample-13
 % extensively followed when writing the code for the simulation
 function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, snr)
-  cfgMU = wlanHEMUConfig(112);
+  cfgMU = wlanHEMUConfig(21);
 
   % display(cfgMU);
   numRx = link_cfg.NumReceiveAntennas; % Number of receive antennas
@@ -13,15 +13,15 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
   cfgMU.RU{1}.SpatialMapping = 'Fourier';
   cfgMU.RU{2}.SpatialMapping = 'Fourier';
   cfgMU.RU{3}.SpatialMapping = 'Fourier';
-  cfgMU.RU{4}.SpatialMapping = 'Fourier';
 
+  display(numel(cfgMU.User));
   for c_u=1:numUsers
     cfgMU.User{c_u}.STAID = c_u;
     cfgMU.User{c_u}.APEPLength = user_cfg(c_u).APEPLength;
     cfgMU.User{c_u}.MCS = user_cfg(c_u).MCS;
 
-    cfgMU.User{c_u}.NumSpaceTimeStreams = 1;
-    cfgMU.User{c_u}.ChannelCoding = 'LDPC';
+    cfgMU.User{c_u}.NumSpaceTimeStreams = user_cfg(c_u).NumSpaceTimeStreams;
+    cfgMU.User{c_u}.ChannelCoding = user_cfg(c_u).ChannelCoding;
   end
   
   cfgMU.GuardInterval = link_cfg.GuardInterval;
@@ -48,7 +48,7 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
 
   tx = wlanWaveformGenerator(txPSDU,cfgMU);
 
-  txPad = [tx; zeros(2500,cfgMU.NumTransmitAntennas)];
+  txPad = [tx; zeros(2000,cfgMU.NumTransmitAntennas)];
 
   % Pass through a fading indoor TGax channel
   rx = tgaxChannel(txPad);
@@ -214,6 +214,11 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
     heltfDemod = wlanHEDemodulate(rxHELTF,'HE-LTF',user);
     [chanEst,pilotEst] = wlanHELTFChannelEstimate(heltfDemod,user);
 
+
+    if pktOffset + ind.HEData(2) > size(rx, 1)
+      stats = stats.update_metrics(u, 'buffer_overflow');
+      continue;
+    end
     % HE-Data demodulation with pilot phase and time tracking
     % Account for extra samples when extracting data field from the packet
     % for sample rate offset tracking. Extra samples may be required if the

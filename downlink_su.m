@@ -7,8 +7,8 @@ function stats = downlink_su(link_cfg, user_cfg, tgaxChannel, stats, snr, c_u)
 
   cfgHE.APEPLength = user_cfg.APEPLength;
   cfgHE.MCS = user_cfg.MCS;
-  cfgHE.ChannelCoding = "LDPC";
-  cfgHE.NumSpaceTimeStreams = 1;
+  cfgHE.ChannelCoding = user_cfg.ChannelCoding;
+  cfgHE.NumSpaceTimeStreams = user_cfg.NumSpaceTimeStreams;
 
   cfgHE.NumTransmitAntennas = link_cfg.NumTransmitAntennas;
   cfgHE.GuardInterval = link_cfg.GuardInterval;
@@ -41,7 +41,7 @@ function stats = downlink_su(link_cfg, user_cfg, tgaxChannel, stats, snr, c_u)
   tx = wlanWaveformGenerator(txPSDU,cfgHE);
 
   % Add trailing zeros to allow for channel delay
-  txPad = [tx; zeros(2500,cfgHE.NumTransmitAntennas)];
+  txPad = [tx; zeros(2000,cfgHE.NumTransmitAntennas)];
 
   % Pass through a fading indoor TGax channel
   rx = tgaxChannel(txPad);

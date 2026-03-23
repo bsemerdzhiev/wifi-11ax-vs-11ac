@@ -38,9 +38,8 @@ function simulate_physical_layer()
   % set up the channel
   tgaxChannel = wlanTGaxChannel();
 
-  % tgaxChannel.ChannelBandwidth = 'CBW80';
-  tgaxChannel.DelayProfile = 'Model-B';
   tgaxChannel.SampleRate = wlanSampleRate(wlanHEMUConfig(112));
+  tgaxChannel.DelayProfile = 'Model-B';
 
   % set the channel number of tx/rx antennas
   tgaxChannel.NumTransmitAntennas = link_cfg.NumTransmitAntennas;
@@ -77,7 +76,8 @@ function simulate_physical_layer()
   user_names = {'Video (MCS6)', 'Data (MCS4)', 'Voice (MCS2)', 'IoT (MCS0)'};
 
   for u = 1:numUsers
-      semilogy(snr_list, per_for_isnr(:, u), '-o', ...
+      per_plot = max(per_for_isnr, 1e-3);
+      semilogy(snr_list, per_plot(:, u), '-o', ...
           'Color', colors(u,:), ...
           'LineWidth', 1.5, ...
           'DisplayName', user_names{u});
@@ -88,6 +88,12 @@ function simulate_physical_layer()
   title('PER vs SNR per User — OFDMA Downlink');
   legend('Location', 'southwest');
   ylim([1e-3 1]);
+
+  release(tgaxChannel);
+
+  tgaxChannel.ChannelBandwidth = 'CBW80';
+  tgaxChannel.SampleRate = 80e6;
+
   per_for_isnr = zeros(numel(snr_list), numUsers);
 
   transmissions = 100;
@@ -118,7 +124,8 @@ function simulate_physical_layer()
   user_names = {'Video (MCS6)', 'Data (MCS4)', 'Voice (MCS2)', 'IoT (MCS0)'};
 
   for u = 1:numUsers
-      semilogy(snr_list, per_for_isnr(:, u), '-o', ...
+      per_plot = max(per_for_isnr, 1e-3);
+      semilogy(snr_list, per_plot(:, u), '-o', ...
           'Color', colors(u,:), ...
           'LineWidth', 1.5, ...
           'DisplayName', user_names{u});
