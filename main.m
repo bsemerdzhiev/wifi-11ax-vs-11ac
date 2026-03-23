@@ -1,3 +1,3 @@
 addpath('util')
 
-downlink_mu();
+simulate_physical_layer();
