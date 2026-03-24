@@ -87,22 +87,22 @@ function simulate_physical_layer_different_models()
   per_for_isnr = zeros(numel(snr_list), numUsers);
 
   transmissions = 100;
-  for i=1:numel(snr_list)
-    results_mu = SimulationResults(numUsers);
-    wanted_snr = snr_list(i)
-
-    snr = [wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr]
-    for trn=1:transmissions
-      if results_mu.total_transmissions(1) == transmissions
-        break;
-      end
-      reset(tgaxChannel);
-      results_mu = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, results_mu, snr);
-    end
-    for c_u=1:numUsers
-      per_for_isnr(i, c_u) = results_mu.num_errors(c_u)/results_mu.total_transmissions(c_u);
-    end
-  end
+  % for i=1:numel(snr_list)
+  %   results_mu = SimulationResults(numUsers);
+  %   wanted_snr = snr_list(i)
+  %
+  %   snr = [wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr]
+  %   for trn=1:transmissions
+  %     if results_mu.total_transmissions(1) == transmissions
+  %       break;
+  %     end
+  %     reset(tgaxChannel);
+  %     results_mu = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, results_mu, snr);
+  %   end
+  %   for c_u=1:numUsers
+  %     per_for_isnr(i, c_u) = results_mu.num_errors(c_u)/results_mu.total_transmissions(c_u);
+  %   end
+  % end
 
   figure;
   hold on;
@@ -128,8 +128,8 @@ function simulate_physical_layer_different_models()
 
   release(tgaxChannel);
 
-  tgaxChannel.ChannelBandwidth = 'CBW80';
-  tgaxChannel.SampleRate = 80e6;
+  tgaxChannel.ChannelBandwidth = 'CBW20';
+  tgaxChannel.SampleRate = 20e6;
 
   per_for_isnr = zeros(numel(snr_list), numUsers);
 

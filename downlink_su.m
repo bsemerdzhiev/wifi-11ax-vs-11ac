@@ -3,7 +3,7 @@ function stats = downlink_su(link_cfg, user_cfg, tgaxChannel, stats, snr, c_u)
 
   % set up configuration
   cfgHE.ExtendedRange = false;
-  cfgHE.ChannelBandwidth = "CBW80";
+  cfgHE.ChannelBandwidth = tgaxChannel.ChannelBandwidth;
 
   cfgHE.APEPLength = user_cfg.APEPLength;
   cfgHE.MCS = user_cfg.MCS;
