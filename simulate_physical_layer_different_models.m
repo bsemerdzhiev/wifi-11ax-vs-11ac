@@ -4,7 +4,7 @@ function simulate_physical_layer_different_models()
   link_cfg.NumReceiveAntennas = 1;
   link_cfg.GuardInterval = 0.8;
 
-  numUsers = 8;
+  numUsers = 9;
 
   user_cfg = struct();
 
@@ -63,11 +63,20 @@ function simulate_physical_layer_different_models()
   user_cfg(8).ChannelCoding       = 'LDPC';
   user_cfg(8).NumSpaceTimeStreams  = 1;
   user_cfg(8).traffic             = 'iot';
+
+  user_cfg(9).APEPLength          = 50;
+  user_cfg(9).MCS                 = 1;
+  user_cfg(9).ChannelCoding       = 'LDPC';
+  user_cfg(9).NumSpaceTimeStreams  = 1;
+  user_cfg(9).traffic             = 'iot';
+
   % set up the channel
   tgaxChannel = wlanTGaxChannel();
 
-  tgaxChannel.SampleRate = wlanSampleRate(wlanHEMUConfig(21));
-  tgaxChannel.DelayProfile = 'Model-A';
+  tgaxChannel.DelayProfile = 'Model-B';
+
+  tgaxChannel.ChannelBandwidth = 'CBW20';
+  tgaxChannel.SampleRate = 20e6;
 
   % set the channel number of tx/rx antennas
   tgaxChannel.NumTransmitAntennas = link_cfg.NumTransmitAntennas;
@@ -82,7 +91,7 @@ function simulate_physical_layer_different_models()
     results_mu = SimulationResults(numUsers);
     wanted_snr = snr_list(i)
 
-    snr = [wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr]
+    snr = [wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr]
     for trn=1:transmissions
       if results_mu.total_transmissions(1) == transmissions
         break;
@@ -95,14 +104,13 @@ function simulate_physical_layer_different_models()
     end
   end
 
-  disp(per_for_isnr);
   figure;
   hold on;
   grid on;
 
   colors     = lines(numUsers);
   user_names = {'Video (MCS10)', 'Data (MCS4)', 'Voice (MCS2)', 'IoT (MCS0)', ...
-              'Video (MCS7)', 'Data (MCS5)', 'Voice (MCS3)', 'IoT (MCS1)'};
+              'Video (MCS7)', 'Data (MCS5)', 'Voice (MCS3)', 'IoT (MCS1)', 'IoT (MCS1)'};
 
   for u = 1:numUsers
       per_plot = max(per_for_isnr, 1e-3);
@@ -130,7 +138,7 @@ function simulate_physical_layer_different_models()
     results_su = SimulationResults(numUsers);
     wanted_snr = snr_list(i)
 
-    snr = [wanted_snr, wanted_snr, wanted_snr, wanted_snr]
+    snr = [wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr]
     for trn=1:transmissions
       if results_su.total_transmissions(1) == transmissions
         break;
@@ -151,7 +159,7 @@ function simulate_physical_layer_different_models()
 
   colors     = lines(numUsers);
   user_names = {'Video (MCS10)', 'Data (MCS4)', 'Voice (MCS2)', 'IoT (MCS0)', ...
-              'Video (MCS7)', 'Data (MCS5)', 'Voice (MCS3)', 'IoT (MCS1)'};
+              'Video (MCS7)', 'Data (MCS5)', 'Voice (MCS3)', 'IoT (MCS1)', 'IoT (MCS1)'};
 
   for u = 1:numUsers
       per_plot = max(per_for_isnr, 1e-3);

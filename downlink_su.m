@@ -10,6 +10,8 @@ function stats = downlink_su(link_cfg, user_cfg, tgaxChannel, stats, snr, c_u)
   cfgHE.ChannelCoding = user_cfg.ChannelCoding;
   cfgHE.NumSpaceTimeStreams = user_cfg.NumSpaceTimeStreams;
 
+  cfgHE.SpatialMapping = 'Fourier';
+
   cfgHE.NumTransmitAntennas = link_cfg.NumTransmitAntennas;
   cfgHE.GuardInterval = link_cfg.GuardInterval;
 
