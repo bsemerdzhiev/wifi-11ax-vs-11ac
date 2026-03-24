@@ -1,10 +1,12 @@
 function simulate_physical_layer_different_models()
   link_cfg = struct();
-  link_cfg.NumTransmitAntennas = 8;
+  link_cfg.NumTransmitAntennas = 1;
   link_cfg.NumReceiveAntennas = 1;
   link_cfg.GuardInterval = 0.8;
 
   numUsers = 9;
+
+  %----------------------------------------------------------------------
 
   user_cfg = struct();
 
@@ -64,16 +66,18 @@ function simulate_physical_layer_different_models()
   user_cfg(8).NumSpaceTimeStreams  = 1;
   user_cfg(8).traffic             = 'iot';
 
-  user_cfg(9).APEPLength          = 50;
-  user_cfg(9).MCS                 = 1;
+  % video user 3 - moderate quality stream
+  user_cfg(9).APEPLength          = 1200;
+  user_cfg(9).MCS                 = 6;
   user_cfg(9).ChannelCoding       = 'LDPC';
   user_cfg(9).NumSpaceTimeStreams  = 1;
-  user_cfg(9).traffic             = 'iot';
+  user_cfg(9).traffic             = 'video'; 
+  %----------------------------------------------------------------------
 
   % set up the channel
   tgaxChannel = wlanTGaxChannel();
 
-  tgaxChannel.DelayProfile = 'Model-B';
+  tgaxChannel.DelayProfile = 'Model-D';
 
   tgaxChannel.ChannelBandwidth = 'CBW20';
   tgaxChannel.SampleRate = 20e6;
@@ -82,35 +86,61 @@ function simulate_physical_layer_different_models()
   tgaxChannel.NumTransmitAntennas = link_cfg.NumTransmitAntennas;
   tgaxChannel.NumReceiveAntennas = link_cfg.NumReceiveAntennas;
 
-  snr_list = 0:2:40;
+  %----------------------------------------------------------------------
+  
+  cfgMU = wlanHEMUConfig(0);
+
+  cfgMU.NumTransmitAntennas = link_cfg.NumTransmitAntennas;
+
+  % Configure RU 1 and user 1
+  for i=1:numel(cfgMU.RU)
+    cfgMU.RU{i}.SpatialMapping = 'Fourier';
+  end
+
+  for c_u=1:numUsers
+    cfgMU.User{c_u}.STAID = c_u;
+    cfgMU.User{c_u}.APEPLength = user_cfg(c_u).APEPLength;
+    cfgMU.User{c_u}.MCS = user_cfg(c_u).MCS;
+
+    cfgMU.User{c_u}.NumSpaceTimeStreams = user_cfg(c_u).NumSpaceTimeStreams;
+    cfgMU.User{c_u}.ChannelCoding = user_cfg(c_u).ChannelCoding;
+  end
+  
+  cfgMU.GuardInterval = link_cfg.GuardInterval;
+
+  %----------------------------------------------------------------------
+
+
+  snr_list = 0:2:54;
 
   per_for_isnr = zeros(numel(snr_list), numUsers);
 
   transmissions = 100;
-  % for i=1:numel(snr_list)
-  %   results_mu = SimulationResults(numUsers);
-  %   wanted_snr = snr_list(i)
-  %
-  %   snr = [wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr]
-  %   for trn=1:transmissions
-  %     if results_mu.total_transmissions(1) == transmissions
-  %       break;
-  %     end
-  %     reset(tgaxChannel);
-  %     results_mu = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, results_mu, snr);
-  %   end
-  %   for c_u=1:numUsers
-  %     per_for_isnr(i, c_u) = results_mu.num_errors(c_u)/results_mu.total_transmissions(c_u);
-  %   end
-  % end
+  for i=1:numel(snr_list)
+    results_mu = SimulationResults(numUsers);
+    wanted_snr = snr_list(i)
+
+    snr = [wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr]
+    for trn=1:transmissions
+      if results_mu.total_transmissions(1) == transmissions
+        break;
+      end
+      reset(tgaxChannel);
+      results_mu = downlink_mu(cfgMU, link_cfg, user_cfg, numUsers, tgaxChannel, results_mu, snr);
+    end
+    for c_u=1:numUsers
+      per_for_isnr(i, c_u) = results_mu.num_errors(c_u)/results_mu.total_transmissions(c_u);
+    end
+  end
 
   figure;
   hold on;
   grid on;
 
   colors     = lines(numUsers);
-  user_names = {'Video (MCS10)', 'Data (MCS4)', 'Voice (MCS2)', 'IoT (MCS0)', ...
-              'Video (MCS7)', 'Data (MCS5)', 'Voice (MCS3)', 'IoT (MCS1)', 'IoT (MCS1)'};
+  user_names = {'Video (MCS9)', 'Data (MCS4)', 'Voice (MCS2)', 'IoT (MCS0)', ...
+              'Video (MCS7)', 'Data (MCS5)', 'Voice (MCS3)', 'IoT (MCS1)', ...
+              'Video (MCS6)'};
 
   for u = 1:numUsers
       per_plot = max(per_for_isnr, 1e-3);
@@ -156,10 +186,6 @@ function simulate_physical_layer_different_models()
   figure;
   hold on;
   grid on;
-
-  colors     = lines(numUsers);
-  user_names = {'Video (MCS10)', 'Data (MCS4)', 'Voice (MCS2)', 'IoT (MCS0)', ...
-              'Video (MCS7)', 'Data (MCS5)', 'Voice (MCS3)', 'IoT (MCS1)', 'IoT (MCS1)'};
 
   for u = 1:numUsers
       per_plot = max(per_for_isnr, 1e-3);

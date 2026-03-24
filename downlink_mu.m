@@ -1,34 +1,13 @@
 % https://nl.mathworks.com/help/wlan/ug/recovery-procedure-for-an-802-11ax-packet.html#HESignalRecoveryExample-13
 % extensively followed when writing the code for the simulation
-function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, snr)
-  cfgMU = wlanHEMUConfig(0);
-
+function stats = downlink_mu(cfgMU, link_cfg, user_cfg, numUsers, tgaxChannel, stats, snr)
   numRx = link_cfg.NumReceiveAntennas; % Number of receive antennas
   numTx = link_cfg.NumTransmitAntennas;
-
-  cfgMU.NumTransmitAntennas = numTx;
-
-  % Configure RU 1 and user 1
-  for i=1:numel(cfgMU.RU)
-    cfgMU.RU{i}.SpatialMapping = 'Fourier';
-  end
-
-  for c_u=1:numUsers
-    cfgMU.User{c_u}.STAID = c_u;
-    cfgMU.User{c_u}.APEPLength = user_cfg(c_u).APEPLength;
-    cfgMU.User{c_u}.MCS = user_cfg(c_u).MCS;
-
-    cfgMU.User{c_u}.NumSpaceTimeStreams = user_cfg(c_u).NumSpaceTimeStreams;
-    cfgMU.User{c_u}.ChannelCoding = user_cfg(c_u).ChannelCoding;
-  end
-  
-  cfgMU.GuardInterval = link_cfg.GuardInterval;
 
   guardInterval = link_cfg.GuardInterval; % in us
   chanBW = cfgMU.ChannelBandwidth;
 
   % disp(chanBW);
-  % release(tgaxChannel);
 
   sr = wlanSampleRate(cfgMU);
 
@@ -49,6 +28,9 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
   end
 
   tx = wlanWaveformGenerator(txPSDU,cfgMU);
+
+  tx_time = size(tx, 1) / sr;
+  disp(tx_time);
 
   txPad = [tx; zeros(2000,cfgMU.NumTransmitAntennas)];
 
@@ -84,7 +66,7 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
 
     if isempty(coarsePktOffset)
       % packet is not received successfully
-      stats = stats.update_metrics(u, "not_detected")
+      stats = stats.update_metrics(u, "not_detected", tx_time, 0)
       continue;
     end
 
@@ -98,7 +80,7 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
     pktOffset = coarsePktOffset + finePktOffset;
 
     if pktOffset>50
-      stats = stats.update_metrics(u, "timing_error")
+      stats = stats.update_metrics(u, "timing_error", tx_time, 0)
       continue;
     end
 
@@ -142,7 +124,7 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
     [~,failCheck,lsigInfo] = wlanLSIGBitRecover(eqLSIGSym,noiseVar,csi);
 
     if failCheck
-      stats = stats.update_metrics(u, "failCheck")
+      stats = stats.update_metrics(u, "failCheck", tx_time, 0)
       continue;
     end
 
@@ -166,7 +148,7 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
     [sigaBits,failCRC] = wlanHESIGABitRecover(eqSIGASym,noiseVar,csi);
 
     if all(failCRC)
-      stats = stats.update_metrics(u, "fail_crc_a");
+      stats = stats.update_metrics(u, "fail_crc_a", tx_time, 0);
       continue;
     end
 
@@ -174,7 +156,7 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
     try
       cfgRx = interpretHESIGABits(cfgRx,sigaBits);
     catch
-      stats = stats.update_metrics(u, "siga_interpret_fail");
+      stats = stats.update_metrics(u, "siga_interpret_fail", tx_time, 0);
       continue;
     end
 
@@ -188,12 +170,12 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
       try
         [status,cfgRx] = heSIGBCommonFieldDecode(rxSym,preHEChanEst,noiseVar,cfgRx);
       catch 
-        stats = stats.update_metrics(u, 'sigb_decode_fail');
+        stats = stats.update_metrics(u, 'sigb_decode_fail', tx_time, 0);
         continue;
       end
 
       if ~strcmp(status, 'Success')
-          stats = stats.update_metrics(u, 'sigb_common_fail');
+          stats = stats.update_metrics(u, 'sigb_common_fail', tx_time, 0);
           continue;
       end
 
@@ -207,16 +189,16 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
     try
     [failCRC,cfgUsers] = heSIGBUserFieldDecode(rxSIGB,preHEChanEst,noiseVar,cfgRx);
     catch 
-      stats = stats.update_metrics(u, 'sigb_user_fail');
+      stats = stats.update_metrics(u, 'sigb_user_fail', tx_time, 0);
       continue;
     end
 
     if all(failCRC)
-      stats = stats.update_metrics(u, "fail_crc")
+      stats = stats.update_metrics(u, "fail_crc", tx_time, 0)
       continue;
     end
     if numel(cfgUsers) < numUsers
-        stats = stats.update_metrics(u, 'sigb_user_fail');
+        stats = stats.update_metrics(u, 'sigb_user_fail', tx_time, 0);
         continue;
     end
 
@@ -230,12 +212,12 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
     try
       [chanEst,pilotEst] = wlanHELTFChannelEstimate(heltfDemod,user);
     catch
-      stats = stats.update_metrics(u, 'channel_est_fail');
+      stats = stats.update_metrics(u, 'channel_est_fail', tx_time, 0);
       continue;
     end
 
     if pktOffset + ind.HEData(2) > size(rx, 1)
-      stats = stats.update_metrics(u, 'buffer_overflow');
+      stats = stats.update_metrics(u, 'buffer_overflow', tx_time, 0);
       continue;
     end
     % HE-Data demodulation with pilot phase and time tracking
@@ -264,9 +246,9 @@ function stats = downlink_mu(link_cfg, user_cfg, numUsers, tgaxChannel, stats, s
     packetError = ~isequal(txPSDU{u}, rxPSDU);
 
     if packetError
-      stats = stats.update_metrics(u, "decode_error");
+      stats = stats.update_metrics(u, "decode_error", tx_time, 0);
     else
-      stats = stats.update_metrics(u, "none");
+      stats = stats.update_metrics(u, "none", tx_time, numel(txPSDU{u}));
     end
 
     % TODO:
