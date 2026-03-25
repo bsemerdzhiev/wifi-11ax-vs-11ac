@@ -248,7 +248,7 @@ function simulate_physical_layer_different_models()
   plot(sigma_list, total_tpt_mu, '-o', 'LineWidth', 1.5, 'DisplayName', 'MU-OFDMA');
   hold on;
   plot(sigma_list, total_tpt_su, '-s', 'LineWidth', 1.5, 'DisplayName', 'SU');
-  xlabel('SNR (dB)');
+  xlabel('σ(STD)');
   ylabel('Total Throughput (Mbps)');
   title('Total Network Throughput vs SNR');
   legend;
@@ -258,7 +258,7 @@ function simulate_physical_layer_different_models()
   plot(sigma_list, jfi_mu, '-o', 'LineWidth', 1.5, 'DisplayName', 'MU-OFDMA');
   hold on;
   plot(sigma_list, jfi_su, '-s', 'LineWidth', 1.5, 'DisplayName', 'SU');
-  xlabel('SNR (dB)');
+  xlabel('σ(STD)');
   ylabel('Jain''s Fairness Index');
   title('Fairness vs SNR');
   ylim([0 1]);
