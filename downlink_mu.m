@@ -30,7 +30,7 @@ function stats = downlink_mu(cfgMU, link_cfg, user_cfg, numUsers, tgaxChannel, s
   tx = wlanWaveformGenerator(txPSDU,cfgMU);
 
   tx_time = size(tx, 1) / sr;
-  disp(tx_time);
+  % disp(tx_time);
 
   txPad = [tx; zeros(2000,cfgMU.NumTransmitAntennas)];
 
@@ -66,7 +66,7 @@ function stats = downlink_mu(cfgMU, link_cfg, user_cfg, numUsers, tgaxChannel, s
 
     if isempty(coarsePktOffset)
       % packet is not received successfully
-      stats = stats.update_metrics(u, "not_detected", tx_time, 0)
+      stats = stats.update_metrics(u, "not_detected", tx_time, 0);
       continue;
     end
 
@@ -80,7 +80,7 @@ function stats = downlink_mu(cfgMU, link_cfg, user_cfg, numUsers, tgaxChannel, s
     pktOffset = coarsePktOffset + finePktOffset;
 
     if pktOffset>50
-      stats = stats.update_metrics(u, "timing_error", tx_time, 0)
+      stats = stats.update_metrics(u, "timing_error", tx_time, 0);
       continue;
     end
 
@@ -124,7 +124,7 @@ function stats = downlink_mu(cfgMU, link_cfg, user_cfg, numUsers, tgaxChannel, s
     [~,failCheck,lsigInfo] = wlanLSIGBitRecover(eqLSIGSym,noiseVar,csi);
 
     if failCheck
-      stats = stats.update_metrics(u, "failCheck", tx_time, 0)
+      stats = stats.update_metrics(u, "failCheck", tx_time, 0);
       continue;
     end
 
@@ -233,8 +233,12 @@ function stats = downlink_mu(cfgMU, link_cfg, user_cfg, numUsers, tgaxChannel, s
     nVarEst = wlanHEDataNoiseEstimate(demodPilotSym,pilotEst,user);
 
     % Equalize
-    [eqSym,csi] = wlanHEEqualize(demodSym,chanEst,nVarEst,user,'HE-Data');
-
+    try
+      [eqSym,csi] = wlanHEEqualize(demodSym,chanEst,nVarEst,user,'HE-Data');
+    catch
+      stats = stats.update_metrics(u, "equalization_error", tx_time, 0);
+      continue;
+    end
     % Discard pilot subcarriers
     eqSymUser = eqSym(heInfo.DataIndices,:,:);
     csiData = csi(heInfo.DataIndices,:);

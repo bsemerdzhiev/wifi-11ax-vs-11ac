@@ -57,7 +57,7 @@ function [stats, tx_time] = downlink_su(link_cfg, user_cfg, tgaxChannel, stats, 
   % Packet detect and determine coarse packet offset
   coarsePktOffset = wlanPacketDetect(rx,chanBW);
   if isempty(coarsePktOffset) % If empty no L-STF detected; packet error
-    stats = stats.update_metrics(c_u, "not_detected", tx_time, 0)
+    stats = stats.update_metrics(c_u, "not_detected", tx_time, 0);
     return; % Go to next loop iteration
   end
 
@@ -76,7 +76,7 @@ function [stats, tx_time] = downlink_su(link_cfg, user_cfg, tgaxChannel, stats, 
   % If packet detected outwith the range of expected delays from
   % the channel modeling; packet error
   if pktOffset>50
-    stats = stats.update_metrics(c_u, "timing_error", tx_time, 0)
+    stats = stats.update_metrics(c_u, "timing_error", tx_time, 0);
     return; % Go to next loop iteration
   end
 
@@ -115,8 +115,8 @@ function [stats, tx_time] = downlink_su(link_cfg, user_cfg, tgaxChannel, stats, 
   packetError = ~isequal(txPSDU,rxPSDU);
 
   if packetError
-    stats = stats.update_metrics(c_u, "decode_error", tx_time, 0)
+    stats = stats.update_metrics(c_u, "decode_error", tx_time, 0);
   else
-    stats = stats.update_metrics(c_u, "none", tx_time, numel(rxPSDU))
+    stats = stats.update_metrics(c_u, "none", tx_time, numel(rxPSDU));
   end
 end

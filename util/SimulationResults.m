@@ -12,7 +12,7 @@ classdef SimulationResults
             obj.num_errors          = zeros(1, numUsers);
             obj.total_transmissions = zeros(1, numUsers);
             obj.num_users           = numUsers;
-            obj.total_time          = zeros(1, numUsers);
+            obj.total_time          = 0;
             obj.sent_bits           = zeros(1, numUsers);
         end
 
@@ -20,7 +20,7 @@ classdef SimulationResults
           if drop_reasons ~= "none"
             obj.num_errors(u)       = obj.num_errors(u) + 1;
           end
-          obj.sent_bits           = obj.sent_bits + sent_bits;
+          obj.sent_bits(u)           = obj.sent_bits(u) + sent_bits;
           obj.total_time             = obj.total_time + tx_time;
           obj.total_transmissions(u) = obj.total_transmissions(u) + 1;
         end

@@ -16,6 +16,7 @@ function simulate_physical_layer_different_models()
   user_cfg(1).ChannelCoding       = 'LDPC';
   user_cfg(1).NumSpaceTimeStreams  = 1;
   user_cfg(1).traffic             = 'video';
+  user_cfg(1).p_arrival           = 0.9;
 
   % data user - moderate throughput
   user_cfg(2).APEPLength          = 1000;
@@ -23,6 +24,7 @@ function simulate_physical_layer_different_models()
   user_cfg(2).ChannelCoding       = 'LDPC';
   user_cfg(2).NumSpaceTimeStreams  = 1;
   user_cfg(2).traffic             = 'data';
+  user_cfg(2).p_arrival           = 0.6;
 
   % voice user - small packets, low MCS
   user_cfg(3).APEPLength          = 100;
@@ -30,6 +32,7 @@ function simulate_physical_layer_different_models()
   user_cfg(3).ChannelCoding       = 'LDPC';
   user_cfg(3).NumSpaceTimeStreams  = 1;
   user_cfg(3).traffic             = 'voice';
+  user_cfg(3).p_arrival           = 0.3;
 
   % IoT user - far from AP, very robust
   user_cfg(4).APEPLength          = 50;
@@ -37,6 +40,7 @@ function simulate_physical_layer_different_models()
   user_cfg(4).ChannelCoding       = 'LDPC';
   user_cfg(4).NumSpaceTimeStreams  = 1;
   user_cfg(4).traffic             = 'iot';
+  user_cfg(4).p_arrival           = 0.1;
 
   % video user 2 - slightly worse signal than user 1
   user_cfg(5).APEPLength          = 1400;
@@ -44,6 +48,7 @@ function simulate_physical_layer_different_models()
   user_cfg(5).ChannelCoding       = 'LDPC';
   user_cfg(5).NumSpaceTimeStreams  = 1;
   user_cfg(5).traffic             = 'video';
+  user_cfg(5).p_arrival           = 0.85;
 
   % data user 2 - background download, lower priority
   user_cfg(6).APEPLength          = 1200;
@@ -51,6 +56,7 @@ function simulate_physical_layer_different_models()
   user_cfg(6).ChannelCoding       = 'LDPC';
   user_cfg(6).NumSpaceTimeStreams  = 1;
   user_cfg(6).traffic             = 'data';
+  user_cfg(6).p_arrival           = 0.5;
 
   % voice user 2 - similar to user 3
   user_cfg(7).APEPLength          = 100;
@@ -58,6 +64,7 @@ function simulate_physical_layer_different_models()
   user_cfg(7).ChannelCoding       = 'LDPC';
   user_cfg(7).NumSpaceTimeStreams  = 1;
   user_cfg(7).traffic             = 'voice';
+  user_cfg(7).p_arrival           = 0.25;
 
   % IoT user 2 - slightly better signal than user 4
   user_cfg(8).APEPLength          = 50;
@@ -65,6 +72,7 @@ function simulate_physical_layer_different_models()
   user_cfg(8).ChannelCoding       = 'LDPC';
   user_cfg(8).NumSpaceTimeStreams  = 1;
   user_cfg(8).traffic             = 'iot';
+  user_cfg(8).p_arrival           = 0.15;
 
   % video user 3 - moderate quality stream
   user_cfg(9).APEPLength          = 1200;
@@ -72,22 +80,10 @@ function simulate_physical_layer_different_models()
   user_cfg(9).ChannelCoding       = 'LDPC';
   user_cfg(9).NumSpaceTimeStreams  = 1;
   user_cfg(9).traffic             = 'video'; 
+  user_cfg(9).p_arrival           = 0.8;
   %----------------------------------------------------------------------
 
-  % set up the channel
-  tgaxChannel = wlanTGaxChannel();
-
-  tgaxChannel.DelayProfile = 'Model-D';
-
-  tgaxChannel.ChannelBandwidth = 'CBW20';
-  tgaxChannel.SampleRate = 20e6;
-
-  % set the channel number of tx/rx antennas
-  tgaxChannel.NumTransmitAntennas = link_cfg.NumTransmitAntennas;
-  tgaxChannel.NumReceiveAntennas = link_cfg.NumReceiveAntennas;
-
-  %----------------------------------------------------------------------
-  
+    
   cfgMU = wlanHEMUConfig(0);
 
   cfgMU.NumTransmitAntennas = link_cfg.NumTransmitAntennas;
@@ -110,30 +106,62 @@ function simulate_physical_layer_different_models()
 
   %----------------------------------------------------------------------
 
-  snr_list = 0:2:50;
-
-  per_for_isnr = zeros(numel(snr_list), numUsers);
-  mu_tpt_for_isnr = zeros(numel(snr_list), numUsers);
-  jfi_mu = zeros(numel(snr_list), numUsers);
-
+  sigma_list = 1:1:10;
+  base_snr = 25;
+  nRealizations = 50;
   transmissions = 100;
-  for i=1:numel(snr_list)
-    results_mu = SimulationResults(numUsers);
-    wanted_snr = snr_list(i);
 
-    snr = [wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr];
-    for trn=1:transmissions
-      if results_mu.total_transmissions(1) == transmissions
-        break;
+  % precompute all SNR realizations before parfor
+  snr_draws = zeros(numel(sigma_list), nRealizations, numUsers);
+  for i = 1:numel(sigma_list)
+      for r = 1:nRealizations
+          snr_draws(i, r, :) = base_snr + randn(1, numUsers) * sigma_list(i);
       end
-      reset(tgaxChannel);
-      results_mu = downlink_mu(cfgMU, link_cfg, user_cfg, numUsers, tgaxChannel, results_mu, snr);
-    end
-    for c_u=1:numUsers
-      per_for_isnr(i, c_u) = results_mu.num_errors(c_u)/results_mu.total_transmissions(c_u);
-      mu_tpt_for_isnr(i, c_u) = (results_mu.sent_bits(c_u) / (results_mu.total_time(c_u))) * 1e-6;
+  end
 
-      x = mu_tpt_for_isnr(i, :);
+  mu_tpt_for_isnr = zeros(numel(sigma_list), numUsers);
+  jfi_mu = zeros(numel(sigma_list), 1);
+
+  parfor i=1:numel(sigma_list)
+    % set up the channel
+    tgaxChannel = wlanTGaxChannel();
+
+    tgaxChannel.DelayProfile = 'Model-D';
+
+    tgaxChannel.ChannelBandwidth = 'CBW20';
+    tgaxChannel.SampleRate = 20e6;
+
+    % set the channel number of tx/rx antennas
+    tgaxChannel.NumTransmitAntennas = link_cfg.NumTransmitAntennas;
+    tgaxChannel.NumReceiveAntennas = link_cfg.NumReceiveAntennas;
+
+    %----------------------------------------------------------------------
+
+    cur_sigma = sigma_list(i);
+    local_tpt = zeros(1, numUsers); % local accumulator
+
+    for realizations=1:nRealizations
+      results_mu = SimulationResults(numUsers);
+
+      snr_for_users = snr_draws(i, realizations, :);
+      for trn=1:transmissions
+        if results_mu.total_transmissions(1) == transmissions
+          break;
+        end
+        reset(tgaxChannel);
+        results_mu = downlink_mu(cfgMU, link_cfg, user_cfg, numUsers, tgaxChannel, results_mu, snr_for_users);
+      end
+      for c_u=1:numUsers
+        local_tpt(c_u) = local_tpt(c_u) + ((results_mu.sent_bits(c_u) / (results_mu.total_time / numUsers)) * 1e-6);
+      end
+    end
+    local_tpt = local_tpt / nRealizations;
+    mu_tpt_for_isnr(i, :) = local_tpt;
+
+    x = mu_tpt_for_isnr(i, :);
+    if sum(x.^2) == 0
+      jfi_mu(i) = 1;
+    else
       jfi_mu(i) = sum(x)^2 / (numUsers * sum(x.^2));
     end
   end
@@ -141,50 +169,63 @@ function simulate_physical_layer_different_models()
   total_tpt_mu = sum(mu_tpt_for_isnr, 2);
 
   %----------------------------------------------------------------------
-  
-  release(tgaxChannel);
 
-  tgaxChannel.ChannelBandwidth = 'CBW20';
-  tgaxChannel.SampleRate = 20e6;
+  su_tpt_for_isnr = zeros(numel(sigma_list), numUsers);
+  jfi_su = zeros(numel(sigma_list), 1);
 
-  %----------------------------------------------------------------------
+  parfor i=1:numel(sigma_list)
+    % set up the channel
+    tgaxChannel = wlanTGaxChannel();
 
-  per_for_isnr = zeros(numel(snr_list), numUsers);
-  su_tpt_for_isnr = zeros(numel(snr_list), numUsers);
-  jfi_su = zeros(numel(snr_list), numUsers);
+    tgaxChannel.DelayProfile = 'Model-D';
 
-  transmissions = 100;
-  for i=1:numel(snr_list)
-    results_su = SimulationResults(numUsers);
-    wanted_snr = snr_list(i);
+    tgaxChannel.ChannelBandwidth = 'CBW20';
+    tgaxChannel.SampleRate = 20e6;
 
-    snr = [wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr, wanted_snr];
-    for trn=1:transmissions
-      if results_su.total_transmissions(1) == transmissions
-        break;
+    % set the channel number of tx/rx antennas
+    tgaxChannel.NumTransmitAntennas = link_cfg.NumTransmitAntennas;
+    tgaxChannel.NumReceiveAntennas = link_cfg.NumReceiveAntennas;
+
+    %----------------------------------------------------------------------
+
+    cur_sigma = sigma_list(i);
+    local_tpt = zeros(1, numUsers); % local accumulator
+
+    for realizations=1:nRealizations
+      results_su = SimulationResults(numUsers);
+
+      snr_for_users = snr_draws(i, realizations, :);
+      for trn=1:transmissions
+        if results_su.total_transmissions(1) == transmissions
+          break;
+        end
+        for c_u=1:numUsers
+          reset(tgaxChannel);
+          results_su = downlink_su(link_cfg, user_cfg(c_u), tgaxChannel, results_su, snr_for_users(c_u), c_u);
+        end
       end
+
       for c_u=1:numUsers
-        reset(tgaxChannel);
-        results_su = downlink_su(link_cfg, user_cfg(c_u), tgaxChannel, results_su, wanted_snr, c_u);
-
-
-        x = su_tpt_for_isnr(i, :);
-        jfi_su(i) = sum(x)^2 / (numUsers * sum(x.^2));
+        local_tpt(c_u) = local_tpt(c_u) + ((results_su.sent_bits(c_u) / results_su.total_time) * 1e-6);
       end
     end
 
-    network_time_su = sum(results_su.total_time);
-    for c_u=1:numUsers
-      per_for_isnr(i, c_u) = results_su.num_errors(c_u)/results_su.total_transmissions(c_u);
-      su_tpt_for_isnr(i, c_u) = (results_su.sent_bits(c_u) / network_time_su) * 1e-6;
+    local_tpt = local_tpt / nRealizations;
+    su_tpt_for_isnr(i, :) = local_tpt;
+
+    x = su_tpt_for_isnr(i, :);
+    if sum(x.^2) == 0
+      jfi_su(i) = 1;
+    else
+      jfi_su(i) = sum(x)^2 / (numUsers * sum(x.^2));
     end
   end
   total_tpt_su = sum(su_tpt_for_isnr, 2);
 
   figure;
-  plot(snr_list, total_tpt_mu, '-o', 'LineWidth', 1.5, 'DisplayName', 'MU-OFDMA');
+  plot(sigma_list, total_tpt_mu, '-o', 'LineWidth', 1.5, 'DisplayName', 'MU-OFDMA');
   hold on;
-  plot(snr_list, total_tpt_su, '-s', 'LineWidth', 1.5, 'DisplayName', 'SU');
+  plot(sigma_list, total_tpt_su, '-s', 'LineWidth', 1.5, 'DisplayName', 'SU');
   xlabel('SNR (dB)');
   ylabel('Total Throughput (Mbps)');
   title('Total Network Throughput vs SNR');
@@ -192,9 +233,9 @@ function simulate_physical_layer_different_models()
   grid on;
 
   figure;
-  plot(snr_list, jfi_mu, '-o', 'LineWidth', 1.5, 'DisplayName', 'MU-OFDMA');
+  plot(sigma_list, jfi_mu, '-o', 'LineWidth', 1.5, 'DisplayName', 'MU-OFDMA');
   hold on;
-  plot(snr_list, jfi_su, '-s', 'LineWidth', 1.5, 'DisplayName', 'SU');
+  plot(sigma_list, jfi_su, '-s', 'LineWidth', 1.5, 'DisplayName', 'SU');
   xlabel('SNR (dB)');
   ylabel('Jain''s Fairness Index');
   title('Fairness vs SNR');
