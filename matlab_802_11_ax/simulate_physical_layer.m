@@ -89,6 +89,7 @@ function simulate_physical_layer()
         break;
       end
       reset(tgaxChannel);
+
       results_mu = downlink_mu(cfgMU, link_cfg, user_cfg, numUsers, tgaxChannel, results_mu, snr);
     end
     for c_u=1:numUsers
@@ -137,7 +138,7 @@ function simulate_physical_layer()
       end
       for c_u=1:numUsers
         reset(tgaxChannel);
-        results_su = downlink_su(link_cfg, user_cfg(c_u), tgaxChannel, results_su, wanted_snr, c_u);
+        results_su = downlink_su(link_cfg, user_cfg(c_u), tgaxChannel, results_su, wanted_snr, c_u, 1);
       end
     end
     for c_u=1:numUsers

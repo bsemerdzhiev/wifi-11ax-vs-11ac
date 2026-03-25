@@ -1,3 +1,5 @@
+% https://nl.mathworks.com/help/wlan/ug/802-11ax-packet-error-rate-simulation-for-single-user-format.html
+% guide followed for simulating packet TX/RX
 function [stats, tx_time] = downlink_su(link_cfg, user_cfg, tgaxChannel, stats, snr, c_u, should_transmit)
 
   cfgHE = wlanHESUConfig();

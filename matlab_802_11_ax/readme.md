@@ -1,13 +1,13 @@
 
 MATLAB simulation comparing IEEE 802.11ax MU-OFDMA and single-user (SU)
-round-robin scheduling under various network conditions, implemented for
+round-robin/best SNR available scheduling under various network conditions, implemented for
 the Wireless IoT and LAN (CESE4060) course at TU Delft.
 
 ## Overview
 
 The simulation investigates under which network conditions IEEE 802.11ax
-OFDMA improves system performance compared to single-user transmission
-(802.11ac-like scheduling). Both downlink and uplink scenarios are modeled
+OFDMA degrades system performance compared to single-user transmission
+(802.11ac-like scheduling). Downlink scenario is modeled
 at the PHY layer using MATLAB's WLAN Toolbox.
 
 ## File Structure
@@ -38,18 +38,8 @@ wireless-iot/
 - Bandwidth: CBW20 / CBW80
 - Guard interval: 0.8 μs
 
-### Users
-Heterogeneous traffic mix per scenario:
-
-| Traffic | APEPLength | MCS | p_arrival |
-|---------|------------|-----|-----------|
-| Video   | 1400 bytes | 6-9 | 0.8-0.9  |
-| Data    | 1000 bytes | 4-5 | 0.5-0.6  |
-| Voice   | 100 bytes  | 2-3 | 0.25-0.3 |
-| IoT     | 50 bytes   | 0-1 | 0.1-0.15 |
-
 ### Scheduling
-- **SU**: round-robin, one user per TXOP, full channel bandwidth
+- **SU**: round-robin(for PER sweeps)/ best SNR available(for throughput), one user per TXOP, full channel bandwidth
 - **MU-OFDMA**: all users served simultaneously, one RU per user
 
 ## Performance Metrics
@@ -57,16 +47,19 @@ Heterogeneous traffic mix per scenario:
 - Packet Error Rate (PER) vs SNR
 - Per-user and aggregate throughput (Mbps)
 - Jain's Fairness Index
-- Spectral efficiency (bits/s/Hz)
-- Packet delay
-- Packet drop rate and drop reason breakdown
 
 ## Running the Simulation
 ```matlab
 % run all scenarios
-main
+main.m
+
+addpath('util');
+
+parpool('local');
+feature('numCores'); % enables parallel execution
 
 % run specific scenario
+simulate_throughput();
 simulate_physical_layer()
 simulate_physical_layer_different_models()
 ```
@@ -74,14 +67,14 @@ simulate_physical_layer_different_models()
 ## Key Findings
 
 - MU-OFDMA outperforms SU in aggregate throughput when number of users
-  is large (≥4) and traffic is heterogeneous
+  is large (≥4) and traffic is homogeneous.
 - SU achieves lower per-user PER at the same SNR due to full channel
-  frequency diversity (996 tones vs 242 per user in OFDMA)
+  frequency diversity (996 tones vs 242 per user in OFDMA).
 - OFDMA provides significantly better fairness under heterogeneous SNR
   conditions — near/far users are served simultaneously rather than
-  competing for the channel
-- At low user count or high per-user load, SU can outperform OFDMA due
-  to reduced RU size overhead in OFDMA
+  competing for the channel.
+- At heterogeneous user sets SU can outperform OFDMA due
+  to greater resource utilizations and greedier scheduling.
 
 ## Assumptions and Limitations
 
