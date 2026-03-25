@@ -1,4 +1,4 @@
-function [stats, tx_time] = downlink_su(link_cfg, user_cfg, tgaxChannel, stats, snr, c_u)
+function [stats, tx_time] = downlink_su(link_cfg, user_cfg, tgaxChannel, stats, snr, c_u, should_transmit)
 
   cfgHE = wlanHESUConfig();
 
@@ -44,6 +44,10 @@ function [stats, tx_time] = downlink_su(link_cfg, user_cfg, tgaxChannel, stats, 
   tx = wlanWaveformGenerator(txPSDU,cfgHE);
 
   tx_time = size(tx, 1) / fs;
+
+  if should_transmit == 0 
+    stats = stats.update_metrics(c_u, "skip", tx_time, 0);
+  end
 
   % Add trailing zeros to allow for channel delay
   txPad = [tx; zeros(2000,cfgHE.NumTransmitAntennas)];

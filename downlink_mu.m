@@ -183,7 +183,12 @@ function stats = downlink_mu(cfgMU, link_cfg, user_cfg, numUsers, tgaxChannel, s
       ind = wlanFieldIndices(cfgRx);
     end
 
-    rxSIGB = rx(pktOffset+(ind.HESIGB(1):ind.HESIGB(2)),:);
+    try
+      rxSIGB = rx(pktOffset+(ind.HESIGB(1):ind.HESIGB(2)),:);
+    catch 
+      stats = stats.update_metrics(u, 'sigb_user_fail', tx_time, 0);
+      continue;
+    end
     % fprintf(' Decoding HE-SIG-B user field... \n');
     % Decode HE-SIG-B user field
     try
